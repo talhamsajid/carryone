@@ -6,15 +6,23 @@ set -euo pipefail
 
 BUNDLE_ID="${IOS_BUNDLE_ID:-app.carryone.ios}"
 DERIVED_DATA="$ROOT/ios/build"
+CONFIG_DIR="$(resolve_config_dir)"
 
 REPROVISION=0
+BACKGROUND=0
 UDID_ARG=""
 for arg in "$@"; do
-  if [ "$arg" = "--provision" ]; then
-    REPROVISION=1
-  else
-    UDID_ARG="$arg"
-  fi
+  case "$arg" in
+    --provision)
+      REPROVISION=1
+      ;;
+    --background)
+      BACKGROUND=1
+      ;;
+    *)
+      UDID_ARG="$arg"
+      ;;
+  esac
 done
 
 if [ "$REPROVISION" -eq 1 ]; then
@@ -31,15 +39,31 @@ echo "Renewing 7-day Personal Team signature for $UDID (USB or Wi-Fi)..."
 build_ios_app "$UDID" "$DERIVED_DATA"
 
 APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphoneos/CarryOne.app"
+EXP_EPOCH=""
 if [ -f "$APP_PATH/embedded.mobileprovision" ]; then
-  EXP=$(security cms -D -i "$APP_PATH/embedded.mobileprovision" 2>/dev/null | python3 -c '
+  read -r EXP_ISO EXP_EPOCH < <(security cms -D -i "$APP_PATH/embedded.mobileprovision" 2>/dev/null | python3 -c '
 import plistlib, sys
 p = plistlib.loads(sys.stdin.buffer.read())
-print(p.get("ExpirationDate", ""))
-')
-  echo "Renewed provisioning ExpirationDate: $EXP"
+dt = p.get("ExpirationDate")
+if dt is not None:
+    print(dt.isoformat(), int(dt.timestamp()))
+') || true
+  if [ -n "${EXP_ISO:-}" ]; then
+    echo "Renewed provisioning ExpirationDate: $EXP_ISO"
+  fi
 fi
 
 xcrun devicectl device install app --device "$UDID" "$APP_PATH"
-xcrun devicectl device process launch --device "$UDID" "$BUNDLE_ID"
+
+mkdir -p "$CONFIG_DIR"
+date +%s > "$CONFIG_DIR/last-ios-renew.epoch"
+if [ -n "$EXP_EPOCH" ]; then
+  printf '%s\n' "$EXP_EPOCH" > "$CONFIG_DIR/ios-profile-expiry.epoch"
+fi
+
+if [ "$BACKGROUND" -eq 1 ]; then
+  xcrun devicectl device process launch --device "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+else
+  xcrun devicectl device process launch --device "$UDID" "$BUNDLE_ID"
+fi
 echo "Renewal complete (existing iOS Keychain credentials preserved)."

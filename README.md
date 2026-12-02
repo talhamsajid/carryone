@@ -4,6 +4,16 @@
 
 CarryOne mirrors Dual-SIM SMS, one-tap OTP codes, live incoming call rings (native CallKit), and whitelisted app notifications from an Android phone left at home directly to your iPhone over your own free-tier Firebase Realtime Database, with **zero Mac/server runtime needed** once installed.
 
+## Demo
+
+[![Watch CarryOne 30-second Demo](docs/assets/carryone-demo-poster.jpg)](https://github.com/talhamsajid/carryone/releases/download/v0.2.0/carryone-demo.mp4)
+
+*[Watch the 30-second 1080p demo video (with audio)](https://github.com/talhamsajid/carryone/releases/download/v0.2.0/carryone-demo.mp4)*
+
+## Why CarryOne?
+
+In many places, carrying two phones is an everyday reality: your **iPhone is your primary daily driver**, while your **active SIM cards live inside an Android device** (Dual-SIM plans, bank OTP lines, local/work numbers). Until now, there has been no lightweight, free, self-hosted tool on the internet that reliably forwards Dual-SIM SMS, OTP codes, real-time call alerts, and app notifications from Android to iOS without keeping a laptop or third-party cloud server running. CarryOne fills that gap using only a ~60 KB Android APK, a native SwiftUI iPhone app, and your own private Firebase database.
+
 ## Features
 
 - **Dual-SIM SMS & Compose:** Read threads by SIM slot, filter messages, inspect delivery status, and send or reply via SIM 1 or SIM 2 from your iPhone.
@@ -178,7 +188,29 @@ To update or re-sign CarryOne **wirelessly over Wi-Fi**:
 
 `renew-ios.sh` automatically discovers your paired iPhone over Wi-Fi (or USB if plugged in), rebuilds/re-signs with `-allowProvisioningUpdates`, installs the refreshed bundle wirelessly, and preserves your existing iOS Keychain credentials.
 
+#### Automatic Background Renewal (Every 2 Days)
+If you want your iPhone app to stay signed automatically with zero manual terminal commands:
+
+```bash
+./scripts/install-auto-renew.sh
+```
+
+This registers a native macOS `launchd` background agent (`app.carryone.ios-renew`) staged in `~/Library/Application Support/CarryOne` (outside macOS TCC-protected `Documents/`) that wakes every 4 hours, renews wirelessly once every 48 hours (`CARRYONE_RENEW_INTERVAL_HOURS`), retries automatically when your iPhone rejoins home Wi-Fi, logs to `~/Library/Logs/carryone-ios-renew.log`, and sends a macOS alert if expiry ever drops under 24 hours. Re-run `./scripts/install-auto-renew.sh` after pulling updates to keep the background runner synced, or remove it anytime with `./scripts/uninstall-auto-renew.sh`.
+
 *(If you enroll in a paid Apple Developer membership later, you can also enable the system AutoFill Credential Provider extension by generating the Xcode project with `python3 ios/generate_xcodeproj.py --with-autofill`.)*
+
+---
+
+## Roadmap & Planned Improvements
+
+- **Android Health & Offline Alerts on iOS:** Native push-style local banners on iPhone when Android battery drops below configurable thresholds (for example 20% or 10%), stops charging on the dock, or misses heartbeats (offline alert).
+- **SIM & Network Watchdog:** Alert on iOS if either SIM loses carrier service or drops off the network.
+- **Lock-Screen Quick SMS Reply:** Reply directly from an iOS SMS notification banner without opening the app.
+- **Decline-with-SMS Templates:** Send a quick canned SMS automatically when declining an incoming CallKit ring from iPhone.
+- **Ephemeral Clipboard & Link Relay:** Opt-in cross-device clipboard and URL handoff with automatic local expiration.
+- **Remote Android Utilities:** Ring/ping the Android device to find it, trigger on-demand history sync, or run USSD carrier balance checks remotely.
+- **iOS Home & Lock Screen Widgets:** Glanceable widgets showing Android battery, online status, SIM state, and the latest OTP.
+- **Two-Way Voice Routing (v2):** Optional WebRTC + CallKit audio bridge via a home gateway or Raspberry Pi.
 
 ---
 
