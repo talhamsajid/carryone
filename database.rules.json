@@ -1,0 +1,46 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "device": {
+          ".validate": "newData.hasChildren(['online', 'lastHeartbeatMs']) && newData.child('online').isBoolean() && newData.child('lastHeartbeatMs').isNumber()"
+        },
+        "config": {
+          "allowedApps": {
+            "$appKey": {
+              ".validate": "newData.hasChildren(['packageName', 'appName', 'enabled']) && newData.child('packageName').isString() && newData.child('packageName').val().length <= 200 && newData.child('appName').isString() && newData.child('appName').val().length <= 200 && newData.child('enabled').isBoolean()"
+            }
+          }
+        },
+        "messages": {
+          ".indexOn": ["timestampMs"],
+          "$msgId": {
+            ".validate": "newData.hasChildren(['address', 'body', 'direction', 'timestampMs']) && newData.child('address').isString() && newData.child('address').val().length <= 128 && newData.child('body').isString() && newData.child('body').val().length <= 8192 && (newData.child('direction').val() === 'incoming' || newData.child('direction').val() === 'outgoing') && newData.child('timestampMs').isNumber()"
+          }
+        },
+        "calls": {
+          ".indexOn": ["timestampMs"],
+          "$callId": {
+            ".validate": "newData.hasChildren(['callId', 'state', 'timestampMs']) && newData.child('callId').isString() && newData.child('callId').val().length <= 128 && newData.child('state').isString() && newData.child('state').val().length <= 40 && newData.child('timestampMs').isNumber()"
+          }
+        },
+        "notifications": {
+          ".indexOn": ["postTimeMs"],
+          "$notifId": {
+            ".validate": "newData.hasChildren(['sbnKey', 'packageName', 'postTimeMs', 'dismissed']) && newData.child('sbnKey').isString() && newData.child('sbnKey').val().length <= 512 && newData.child('packageName').isString() && newData.child('packageName').val().length <= 200 && newData.child('postTimeMs').isNumber() && newData.child('dismissed').isBoolean()"
+          }
+        },
+        "commands": {
+          ".indexOn": ["status", "createdAtMs"],
+          "$cmdId": {
+            ".validate": "newData.hasChildren(['type', 'status', 'createdAtMs']) && (newData.child('type').val() === 'send_sms' || newData.child('type').val() === 'dismiss_notification' || newData.child('type').val() === 'dismiss_call' || newData.child('type').val() === 'reject_call' || newData.child('type').val() === 'sync_history' || newData.child('type').val() === 'set_allowed_app' || newData.child('type').val() === 'reload_allowed_apps') && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'running' || newData.child('status').val() === 'done' || newData.child('status').val() === 'failed') && newData.child('createdAtMs').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}
